@@ -1,12 +1,11 @@
 {
   "name": "InB Site Survey",
   "short_name": "InB Survey",
-  "description": "MWingz Indoor Typology Site Survey",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#54118d",
-  "theme_color": "#f36c21",
+  "background_color": "#102a4d",
+  "theme_color": "#008e87",
   "icons": [
     {
       "src": "./inb-icon-192.png",
