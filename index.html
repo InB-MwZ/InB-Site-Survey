@@ -404,7 +404,7 @@ document.getElementById('installAppBtn')?.addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator && location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA offline setup unavailable',e)));
 
-const INB_APP_VERSION='6.48';
+const INB_APP_VERSION='6.49';
 let inbRemoteVersion=null;
 const inbVersionStatus=document.getElementById('inbVersionStatus');
 const inbUpdatePanel=document.getElementById('inbUpdateNotice');
@@ -530,4 +530,31 @@ document.addEventListener('focusout',function(e){
  if(el.value.trim()==='')el.value=el.dataset.preEditNumber;
  delete el.dataset.preEditNumber;
 },true);
-</script><div id="shareDiagnosticPanel" role="dialog" aria-modal="true" aria-label="Sharing diagnostics" style="display:none;position:fixed;inset:0;background:#0009;z-index:10050;align-items:center;justify-content:center;padding:16px"><div style="width:min(100%,470px);max-height:85dvh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #0005"><h3 style="margin:0 0 10px">Share diagnostic results</h3><pre id="shareDiagnosticText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;background:#f0f5f7;padding:12px;border-radius:8px"></pre><div style="display:flex;gap:10px"><button type="button" id="shareDiagnosticCopy" onclick="copyShareDiagnostics()">Copy results</button><button type="button" onclick="closeShareDiagnostics()">Close</button></div></div></div></body></html>
+
+async function runShareFileComparison(file,label){
+ const rows=['V6.49 file sharing comparison','Test: '+label,'Secure context: '+window.isSecureContext,
+  'File: '+file.name,'MIME: '+file.type,'Size: '+file.size+' bytes',
+  'share API: '+typeof navigator.share,'canShare API: '+typeof navigator.canShare,
+  'Activation: '+(navigator.userActivation?navigator.userActivation.isActive:'unavailable')];
+ let accepted=false;
+ if(typeof navigator.canShare==='function'){
+  try{accepted=navigator.canShare({files:[file]});rows.push('canShare: '+accepted);}catch(e){rows.push('canShare error: '+e.name+': '+e.message);}
+ }
+ if(accepted && typeof navigator.share==='function'){
+  rows.push('Activation before share: '+(navigator.userActivation?navigator.userActivation.isActive:'unavailable'));
+  try{await navigator.share({files:[file],title:'InB Survey sharing test'});rows.push('Result: resolved (OS handoff)');}
+  catch(e){rows.push('Result: '+e.name+': '+e.message);}
+ }else rows.push('Result: skipped, unsupported or rejected by canShare');
+ showShareDiagnostics(rows);
+}
+function testShareTextFile(){
+ const file=new File(['InB Survey V6.49 native sharing test\n'],'inb-share-test.txt',{type:'text/plain'});
+ return runShareFileComparison(file,'TXT');
+}
+function testShareExcelFile(){
+ if(!(lastReportFile instanceof File)){
+  showShareDiagnostics(['V6.49 XLSX test','No generated Excel report is available. Generate a report first.']);return;
+ }
+ return runShareFileComparison(lastReportFile,'XLSX');
+}
+</script><div id="shareDiagnosticPanel" role="dialog" aria-modal="true" aria-label="Sharing diagnostics" style="display:none;position:fixed;inset:0;background:#0009;z-index:10050;align-items:center;justify-content:center;padding:16px"><div style="width:min(100%,470px);max-height:85dvh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #0005"><h3 style="margin:0 0 10px">Share diagnostic results</h3><pre id="shareDiagnosticText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;background:#f0f5f7;padding:12px;border-radius:8px"></pre><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" onclick="testShareTextFile()">Test TXT sharing</button><button type="button" onclick="testShareExcelFile()">Test XLSX sharing</button></div><div style="display:flex;gap:10px"><button type="button" id="shareDiagnosticCopy" onclick="copyShareDiagnostics()">Copy results</button><button type="button" onclick="closeShareDiagnostics()">Close</button></div></div></div></body></html>
