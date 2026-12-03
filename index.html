@@ -337,23 +337,39 @@ async function generateReport(){try{collectState();normalizeMwz();if(!String(S.a
 function downloadLastReport(){if(!lastReportFile)return;let a=document.createElement('a');a.href=URL.createObjectURL(lastReportFile);a.download=lastReportFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function openMailFallback(){if(!lastReportFile)return alert('Generate the Excel report first.');let subject=encodeURIComponent('InB Site Survey - '+(S.a.mwz||S.a.site||'site')),body=encodeURIComponent(`The Excel report ${lastReportFile.name} was already generated and saved to this device. Please attach that existing file before sending.`);location.href=`mailto:?subject=${subject}&body=${body}`;setReportStatus('warn','Outlook/email opened without downloading another copy; attach the Excel report already generated on this device.')}
 async function shareReport(){
- if(!lastReportFile){alert('Generate the Excel report first.');return;}
  const file=lastReportFile;
- try{
-  if(typeof navigator.share==='function' && (typeof navigator.canShare!=='function'||navigator.canShare({files:[file]}))){
-   try{
-    await navigator.share({files:[file],title:'InB Site Survey - '+(S.a.mwz||S.a.site||'site')});
-    setReportStatus('pass','Excel report handed to the selected sharing app.');
-    return;
-   }catch(error){
-    if(error && error.name==='AbortError'){setReportStatus('wait','Sharing cancelled. The Excel report remains available.');return;}
-    console.warn('Native file sharing failed:',error);
-   }
-  }
- }catch(error){console.warn('Native file sharing unsupported:',error);}
- const downloadButton=document.getElementById('downloadReportBtn');
- if(downloadButton){downloadButton.hidden=false;downloadButton.disabled=false;downloadButton.textContent='Save Excel File Again';}
- setReportStatus('warn','Direct sharing is not supported on this device. You can share the downloaded Excel file manually.');
+ const rows=[];
+ const log=(key,value)=>rows.push(key+': '+String(value));
+ log('Version','6.48 diagnostic');
+ log('HTTPS / secure context',window.isSecureContext);
+ log('navigator.share',typeof navigator.share);
+ log('navigator.canShare',typeof navigator.canShare);
+ log('User activation',navigator.userActivation?navigator.userActivation.isActive:'not exposed');
+ log('File available',file instanceof File);
+ if(file){log('Filename',file.name);log('MIME type',file.type||'(empty)');log('File size',file.size+' bytes');}
+ let allowed=false;
+ if(file && typeof navigator.canShare==='function'){
+  try{allowed=navigator.canShare({files:[file]});log('canShare({files})',allowed);}catch(e){log('canShare error',e.name+': '+e.message);}
+ }else log('canShare({files})','unavailable');
+ if(file && typeof navigator.share==='function' && allowed){
+  log('Activation before share',navigator.userActivation?navigator.userActivation.isActive:'not exposed');
+  try{
+   await navigator.share({files:[file],title:'InB Site Survey'});
+   log('share result','resolved (OS handoff, not proof of delivery)');
+  }catch(e){log('share error',e.name+': '+e.message);}
+ }else log('share attempt','skipped: unsupported or file rejected');
+ showShareDiagnostics(rows);
+}
+function showShareDiagnostics(rows){
+ const panel=document.getElementById('shareDiagnosticPanel');
+ document.getElementById('shareDiagnosticText').textContent=rows.join('\n');
+ panel.style.display='flex';
+}
+function closeShareDiagnostics(){document.getElementById('shareDiagnosticPanel').style.display='none';}
+function copyShareDiagnostics(){
+ const text=document.getElementById('shareDiagnosticText').textContent;
+ if(navigator.clipboard && navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>{document.getElementById('shareDiagnosticCopy').textContent='Copied!';}).catch(()=>{window.prompt('Copy diagnostic results:',text);});}
+ else window.prompt('Copy diagnostic results:',text);
 }
 function exportSurveyBackup(){collectState();let backup={format:'InB-Survey-Backup',backupVersion:1,appVersion:'6.27',exportedAt:new Date().toISOString(),mwz:S.a?.mwz||'',surveyState:S};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),mwz=fileIdentifier(),d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`,name=`${mwz}_Survey_Backup_${stamp}.json`,a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);setReportStatus('pass','Survey backup exported successfully.')}
 async function resetSurvey(){if(!reportGenerated)return;if(!confirm('Start a new survey?\n\nAll locally saved survey data and pictures will be removed. Make sure the generated report is safely stored first.'))return;suppressAutoSave=true;clearTimeout(saveTimer);try{await clearAllPersistence()}catch(e){}location.reload()}
@@ -388,7 +404,7 @@ document.getElementById('installAppBtn')?.addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator && location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA offline setup unavailable',e)));
 
-const INB_APP_VERSION='6.47';
+const INB_APP_VERSION='6.48';
 let inbRemoteVersion=null;
 const inbVersionStatus=document.getElementById('inbVersionStatus');
 const inbUpdatePanel=document.getElementById('inbUpdateNotice');
@@ -514,4 +530,4 @@ document.addEventListener('focusout',function(e){
  if(el.value.trim()==='')el.value=el.dataset.preEditNumber;
  delete el.dataset.preEditNumber;
 },true);
-</script></body></html>
+</script><div id="shareDiagnosticPanel" role="dialog" aria-modal="true" aria-label="Sharing diagnostics" style="display:none;position:fixed;inset:0;background:#0009;z-index:10050;align-items:center;justify-content:center;padding:16px"><div style="width:min(100%,470px);max-height:85dvh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #0005"><h3 style="margin:0 0 10px">Share diagnostic results</h3><pre id="shareDiagnosticText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;background:#f0f5f7;padding:12px;border-radius:8px"></pre><div style="display:flex;gap:10px"><button type="button" id="shareDiagnosticCopy" onclick="copyShareDiagnostics()">Copy results</button><button type="button" onclick="closeShareDiagnostics()">Close</button></div></div></div></body></html>
