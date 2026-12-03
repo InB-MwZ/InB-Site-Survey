@@ -404,7 +404,7 @@ document.getElementById('installAppBtn')?.addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator && location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA offline setup unavailable',e)));
 
-const INB_APP_VERSION='6.49';
+const INB_APP_VERSION='6.50';
 let inbRemoteVersion=null;
 const inbVersionStatus=document.getElementById('inbVersionStatus');
 const inbUpdatePanel=document.getElementById('inbUpdateNotice');
@@ -557,4 +557,14 @@ function testShareExcelFile(){
  }
  return runShareFileComparison(lastReportFile,'XLSX');
 }
-</script><div id="shareDiagnosticPanel" role="dialog" aria-modal="true" aria-label="Sharing diagnostics" style="display:none;position:fixed;inset:0;background:#0009;z-index:10050;align-items:center;justify-content:center;padding:16px"><div style="width:min(100%,470px);max-height:85dvh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #0005"><h3 style="margin:0 0 10px">Share diagnostic results</h3><pre id="shareDiagnosticText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;background:#f0f5f7;padding:12px;border-radius:8px"></pre><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" onclick="testShareTextFile()">Test TXT sharing</button><button type="button" onclick="testShareExcelFile()">Test XLSX sharing</button></div><div style="display:flex;gap:10px"><button type="button" id="shareDiagnosticCopy" onclick="copyShareDiagnostics()">Copy results</button><button type="button" onclick="closeShareDiagnostics()">Close</button></div></div></div></body></html>
+
+// V6.50: real, verified sample archives containing only a harmless readme.txt.
+const INB_ARCHIVE_PROBES={'zip':'UEsDBBQAAAAIAHilg112LGYoIQAAAB8AAAAKAAAAcmVhZG1lLnR4dPPMc1IILi0qS61USCxKzsgsS1VIyy/KTSxRKEktLuECAFBLAQIUAxQAAAAIAHilg112LGYoIQAAAB8AAAAKAAAAAAAAAAAAAAC0gQAAAAByZWFkbWUudHh0UEsFBgAAAAABAAEAOAAAAEkAAAAAAA==','7z':'N3q8ryccAAOk8Ma6KgAAAAAAAABsAAAAAAAAAHSbgnMAJJuEQgIuIv1Bf+B8ABFUMnNUhDvq4QpM8m+fyj/RrZnktef///AigAABBAYAAQkqAAcLAQABIwMBAQVdAACAAAwfAAgKAXYsZigAAAUBERcAcgBlAGEAZABtAGUALgB0AHgAdAAAABQKAQCKSbX/ZoPdARIKAQCKSbX/ZoPdARMKAQB6IrX/ZoPdARUGAQAggLSBAAA=','rar':'UmFyIRoHAM+QcwAADQAAAAAAAAAJMnQAgCoAGAAAABgAAAACYihWKwAAAAAUMAoAIAAAAHJlYWRtZS50eHRJbkIgU3VydmV5IGFyY2hpdmUgdGVzdAoEsHsAAAcA'};
+function testShareArchive(ext){
+ const encoded=INB_ARCHIVE_PROBES[ext];
+ const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+ const types={zip:'application/zip','7z':'application/x-7z-compressed',rar:'application/vnd.rar'};
+ const file=new File([bytes],'inb-share-test.'+ext,{type:types[ext]});
+ return runShareFileComparison(file,ext.toUpperCase()+' archive (valid sample with readme.txt)');
+}
+</script><div id="shareDiagnosticPanel" role="dialog" aria-modal="true" aria-label="Sharing diagnostics" style="display:none;position:fixed;inset:0;background:#0009;z-index:10050;align-items:center;justify-content:center;padding:16px"><div style="width:min(100%,470px);max-height:85dvh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #0005"><h3 style="margin:0 0 10px">Share diagnostic results</h3><pre id="shareDiagnosticText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;background:#f0f5f7;padding:12px;border-radius:8px"></pre><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" onclick="testShareTextFile()">Test TXT sharing</button><button type="button" onclick="testShareExcelFile()">Test XLSX sharing</button><button type="button" onclick="testShareArchive('zip')">Test ZIP sharing</button><button type="button" onclick="testShareArchive('7z')">Test 7Z sharing</button><button type="button" onclick="testShareArchive('rar')">Test RAR sharing</button></div><div style="display:flex;gap:10px"><button type="button" id="shareDiagnosticCopy" onclick="copyShareDiagnostics()">Copy results</button><button type="button" onclick="closeShareDiagnostics()">Close</button></div></div></div></body></html>
