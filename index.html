@@ -227,6 +227,7 @@ function techEntry(setup){return M.tech.find(t=>t.name===setup&&/Normal/i.test(t
 function techDetail(setup,re){let x=techEntry(setup);if(!x)return null;let d=x.details.find(d=>re.test(d[0]));return d?d[1]:null}
 function nval(v){let m=String(v??'').replace(',','.').match(/-?\d+(?:\.\d+)?/);return m?+m[0]:0}
 function updateHVACSimWarnings(){[['hvMain','hvMainCustomType','hvMainCustomVent','hvMainCustomAC'],['hvRemote','hvRemoteCustomType','hvRemoteCustomVent','hvRemoteCustomAC']].forEach(([p,tk,vk,ak])=>{let t=String(simVal(tk)||'').trim(),v=String(simVal(vk)||'').trim(),a=String(simVal(ak)||'').trim(),el=document.getElementById(p+'SimWarning');if(!el)return;let msg='',isVent=(t==='Nat. ventilation'||t==='Mec. ventilation'),isCooling=(t==='A/C'||t==='F/C'||t==='Client Solution');if(isVent&&!v)msg='⚠ Simulation incomplete: enter “Ventilation value m³/h”.';else if(isCooling&&!a)msg='⚠ Simulation incomplete: enter “A/C value kW”.';else if(!t&&(v||a))msg='⚠ Simulation incomplete: select “Ventilation type”.';el.textContent=msg;el.style.display=msg?'block':'none'})}
+function refreshHVAC34Reminder(){const box=document.getElementById('hvac34Reminder');if(box)box.hidden=!!S.a.hvac34Acknowledged}
 function calcChapter34(){refreshHVAC34Reminder();if(!document.getElementById('hvMainType'))return;updateHVACSimWarnings();HVAC_RESULTS.main=oneHVAC('hvm',PSU.mainHeat);HVAC_RESULTS.remote=oneHVAC('hvr',PSU.remoteHeat);let rn={'4':'SetUp 4. Mini BTS','5':'SetUp 5. Full BTS','6-Cab':'SetUp 6.Rem Loc BTS','6-WM':'SetUp 6.Rem Loc BTS'}[remote1.value];
 function one(prefix,setup,active,heat,calc,ct,cv,ca){if(!active){['Type','Vent','Abs','Prod','Solution','Quick'].forEach(k=>document.getElementById(prefix+k).textContent='N/A');let hs=document.getElementById(prefix+'Solution');hs.classList.remove('status-ok','status-bad');return}let type=ct||techDetail(setup,/HVAC\s*:\s*solution/i)||'N/A',standardVent=nval(techDetail(setup,/Vent\. Debit/i)),vent=cv>0?cv:(calc.vent||standardVent),acKw=ca>0?ca:(calc.acW/1000),addEl=document.querySelector(`[data-key="${prefix}AdditionalHeat"]`),own=Number(heat)||0,additional=nval(addEl?addEl.value:''),totalHeat=own+additional,abs=(calc.heatLoss/1000)+acKw,quick=Math.round(totalHeat*1000/2),heatOk=abs>=totalHeat,ventOk=(type==='A/C'||type==='F/C'||type==='Client Solution')?true:vent>=quick,simVentComplete=String(ct||'').trim()!==''&&Number(cv)>0,ok=simVentComplete?ventOk:(heatOk&&ventOk),sol=ok?'NA / Standard configuration is OK':'Increase Ventilation solution';document.getElementById(prefix+'Type').textContent=type;document.getElementById(prefix+'Vent').textContent=vent+' m³/h';document.getElementById(prefix+'Abs').textContent=abs.toFixed(3)+' kW';document.getElementById(prefix+'Prod').textContent=own.toFixed(3)+' kW';let hs=document.getElementById(prefix+'Solution');hs.textContent=sol;hs.classList.remove('status-ok','status-bad');hs.classList.add(ok?'status-ok':'status-bad');modernStatus(hs,sol,ok);document.getElementById(prefix+'Quick').textContent=quick+' m³/h';return {type,vent,abs,own,totalHeat,quick,solution:sol}}
 HVAC_RESULTS.mainReport=one('hvMain',mainSetup.value,!!mainSetup.value,PSU.mainHeat,HVAC_RESULTS.main,S.a.hvMainCustomType,+S.a.hvMainCustomVent||0,+S.a.hvMainCustomAC||0);HVAC_RESULTS.remoteReport=one('hvRemote',rn,!!remote1.value,PSU.remoteHeat,HVAC_RESULTS.remote,S.a.hvRemoteCustomType,+S.a.hvRemoteCustomVent||0,+S.a.hvRemoteCustomAC||0)}
@@ -382,7 +383,7 @@ document.getElementById('installAppBtn')?.addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator && location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA offline setup unavailable',e)));
 
-const INB_APP_VERSION='6.55';
+const INB_APP_VERSION='6.56';
 let inbRemoteVersion=null;
 const inbVersionStatus=document.getElementById('inbVersionStatus');
 const inbUpdatePanel=document.getElementById('inbUpdateNotice');
@@ -514,7 +515,7 @@ document.addEventListener('click',function(event){
  const tab=event.target.closest('.tabs button[data-p="hvac"]');
  if(tab)setTimeout(function(){try{calcAllHVAC()}catch(err){console.warn('HVAC render:',err)}},0);
 },true);
-function refreshHVAC34Reminder(){const box=document.getElementById('hvac34Reminder');if(box)box.hidden=!!S.a.hvac34Acknowledged}
+
 // State may be recovered asynchronously. Reflect acknowledgement without rewriting persistence.
 document.addEventListener('click',function(event){if(event.target.closest('summary'))setTimeout(refreshHVAC34Reminder,0)},true);
 </script></body></html>
